@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- Solo questa pagina, i due CDN (Apple e jsDelivr) e il progetto Supabase. L'hash di style-src
+     è quello del CSS inline qui sotto: se lo cambi, ricalcolalo (e aggiorna la riga della policy) con
+     python3 -c "import re,hashlib,base64;print(base64.b64encode(hashlib.sha256(re.search(r'<st[y]le>(.*?)</st[y]le>',open('index.html').read(),re.S).group(1).encode()).digest()).decode())" -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appleid.cdn-apple.com https://cdn.jsdelivr.net; connect-src https://sktpuvotvqladimjahun.supabase.co; style-src 'sha256-0P1Jtj2yF+bQmb9p3tgA9EwP0Zs5GeQPrpF06x58BU4='; base-uri 'none'; form-action 'none'">
+<title>Collega un assistente — DigitalScoreboard</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --fg: #1d1d1f; --muted: #5c5c61; --bg: #ffffff; --card: #f5f5f7; --line: #6e6e73;
+    --accent: #0a5fd0; --on-accent: #ffffff; --apple-bg: #000000; --apple-fg: #ffffff;
+    --err-bg: #fdecea; --err-fg: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #f5f5f7; --muted: #a1a1a6; --bg: #000000; --card: #1c1c1e; --line: #8e8e93;
+      --accent: #4da3ff; --on-accent: #001a38; --apple-bg: #ffffff; --apple-fg: #000000;
+      --err-bg: #3b1512; --err-fg: #ff8a80;
+    }
+  }
+  [hidden] { display: none !important; }
+  body { font: 17px/1.55 -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 32rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  .marchio { margin: 0; font-size: .95rem; font-weight: 600; color: var(--muted); }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: .25rem 0 1.25rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+  h2:focus { outline: none; }
+  section { background: var(--card); border-radius: 16px; padding: 1.25rem; }
+  p { margin: 0 0 1rem; }
+  .richiesta { font-size: 1.1rem; }
+  dl { margin: 0 0 1rem; }
+  dl div { margin: 0 0 .6rem; }
+  dt { font-size: .9rem; color: var(--muted); }
+  dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .nota { font-size: .95rem; color: var(--muted); }
+  .azioni { display: flex; flex-direction: column; gap: .75rem; }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: .6rem 1.25rem; border-radius: 12px; border: 2px solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  button svg { height: 1.15em; width: auto; fill: currentColor; }
+  .apple { background: var(--apple-bg); color: var(--apple-fg); }
+  .primario { background: var(--accent); color: var(--on-accent); }
+  .secondario { background: transparent; color: var(--fg); border-color: var(--line); }
+  #stato { min-height: 1.55em; margin: 0 0 1rem; color: var(--muted); }
+  #errore { margin: 0 0 1rem; }
+  #errore:empty { display: none; }
+  #errore:not(:empty) { padding: .75rem 1rem; border-radius: 12px; border: 2px solid var(--err-fg); background: var(--err-bg); color: var(--err-fg); font-weight: 600; }
+  #errore:not(:empty)::before { content: "Attenzione. "; }
+  footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
+  footer a { color: inherit; }
+</style>
+<script src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/it_IT/appleid.auth.js" defer></script>
+<script type="module" src="consenso.js"></script>
+</head>
+<body>
+<main>
+  <p class="marchio">DigitalScoreboard</p>
+  <h1>Collega un assistente al tuo account</h1>
+
+  <div id="stato" role="status" aria-live="polite">Caricamento…</div>
+  <div id="errore" role="alert"></div>
+  <noscript><p>Questa pagina ha bisogno di JavaScript per funzionare. Attivalo e ricarica la pagina.</p></noscript>
+
+  <section id="accesso" aria-labelledby="accesso-titolo" hidden>
+    <h2 id="accesso-titolo" tabindex="-1">Accedi per continuare</h2>
+    <p>Usa l’account Apple con cui entri in DigitalScoreboard.</p>
+    <button id="btn-apple" type="button" class="apple" disabled>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 384 512"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+      <span>Accedi con Apple</span>
+    </button>
+  </section>
+
+  <section id="consenso" aria-labelledby="consenso-titolo" hidden>
+    <h2 id="consenso-titolo" tabindex="-1">Vuoi consentire il collegamento?</h2>
+    <p class="richiesta"><strong id="cliente"></strong> potrà leggere e aggiungere serate e gare dei tuoi gruppi.</p>
+    <dl>
+      <div id="riga-account"><dt>Account</dt><dd id="account"></dd></div>
+      <div><dt>Dopo la tua risposta tornerai su</dt><dd id="destinazione"></dd></div>
+    </dl>
+    <p class="nota">Consenti solo se hai avviato tu il collegamento e l’indirizzo qui sopra ti torna.</p>
+    <div class="azioni">
+      <button id="btn-consenti" type="button" class="primario" disabled>Consenti</button>
+      <button id="btn-rifiuta" type="button" class="secondario" disabled>Rifiuta</button>
+    </div>
+  </section>
+</main>
+<footer><a href="../">Informativa sulla privacy</a></footer>
+</body>
+</html>
