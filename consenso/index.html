@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<!-- Solo questa pagina, i due CDN (Apple e jsDelivr) e il progetto Supabase. L'hash di style-src
-     è quello del CSS inline qui sotto: se lo cambi, ricalcolalo (e aggiorna la riga della policy) con
+<!-- script-src elenca solo il file di questa pagina (l'origine è condivisa con altri progetti, quindi non
+     'self'), lo script di Apple e i percorsi jsDelivr del grafo di import di supabase-js 2.118.0 (@supabase/*,
+     iceberg-js, tslib): se cambi versione, rifai il giro degli import. connect-src: solo il progetto
+     Supabase. L'hash di style-src è quello del CSS inline qui sotto: se lo cambi, ricalcolalo
+     (e aggiorna la riga della policy) con
      python3 -c "import re,hashlib,base64;print(base64.b64encode(hashlib.sha256(re.search(r'<st[y]le>(.*?)</st[y]le>',open('index.html').read(),re.S).group(1).encode()).digest()).decode())" -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appleid.cdn-apple.com https://cdn.jsdelivr.net; connect-src https://sktpuvotvqladimjahun.supabase.co; style-src 'sha256-0P1Jtj2yF+bQmb9p3tgA9EwP0Zs5GeQPrpF06x58BU4='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://deeeemiss.github.io/podio-privacy/consenso/consenso.js https://appleid.cdn-apple.com https://cdn.jsdelivr.net/npm/@supabase/ https://cdn.jsdelivr.net/npm/iceberg-js@0.8.1/ https://cdn.jsdelivr.net/npm/tslib@2.8.1/; connect-src https://sktpuvotvqladimjahun.supabase.co; style-src 'sha256-0P1Jtj2yF+bQmb9p3tgA9EwP0Zs5GeQPrpF06x58BU4='; base-uri 'none'; form-action 'none'">
 <title>Collega un assistente — DigitalScoreboard</title>
 <style>
   :root {

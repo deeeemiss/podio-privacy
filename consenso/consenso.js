@@ -79,27 +79,18 @@ function pulisci(valore, massimo) {
   return Array.from(testo).slice(0, massimo).join('');
 }
 
-// Dove tornerà l'utente, da mostrare accanto al nome: il nome lo sceglie il client, l'indirizzo no.
-function descriviDestinazione(indirizzo) {
-  try {
-    const url = new URL(indirizzo);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.host : `${url.protocol}//`;
-  } catch {
-    return null;
-  }
-}
-
-const SCHEMI_VIETATI = new Set(['javascript:', 'data:', 'vbscript:', 'blob:', 'file:', 'filesystem:', 'about:']);
 const HOST_LOCALI = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-// Indirizzo di ritorno ammesso: https, http solo verso il computer stesso (RFC 8252) o lo
-// schema personalizzato di un'app. Restituisce l'indirizzo normalizzato oppure null.
-function indirizzoSicuro(indirizzo) {
+// Indirizzo di ritorno ammesso: https oppure http verso il computer stesso (RFC 8252, qualsiasi
+// porta: è il caso di Claude Code). Tutto il resto è rifiutato, anche gli schemi di app come
+// vscode:// o smb://: con la registrazione dinamica l'indirizzo lo sceglie chi registra il
+// client, e viene seguito anche quando l'utente preme «Rifiuta». Restituisce l'URL o null.
+function indirizzoAmmesso(indirizzo) {
   try {
     const url = new URL(indirizzo);
-    if (SCHEMI_VIETATI.has(url.protocol)) return null;
-    if (url.protocol === 'http:' && !HOST_LOCALI.has(url.hostname)) return null;
-    return url.href;
+    if (url.protocol === 'https:') return url;
+    if (url.protocol === 'http:' && HOST_LOCALI.has(url.hostname)) return url;
+    return null;
   } catch {
     return null;
   }
@@ -175,6 +166,7 @@ async function avvia() {
   });
 
   let tentativoApple = null; // { nonce, state } dell'accesso pronto per il prossimo clic
+  let origineMostrata = null; // origine di redirect_uri, quella che l'utente ha visto prima di decidere
 
   // Prepara Apple prima del clic: l'hash è asincrono e, se lo aspettassimo dentro il gestore
   // del clic, il browser potrebbe non considerare più il popup come richiesto dall'utente.
@@ -279,17 +271,22 @@ async function avvia() {
       return tornaAlClient(data.redirect_url, 'Collegamento già autorizzato.');
     }
 
-    const destinazione = descriviDestinazione(data.redirect_uri);
-    if (!destinazione) {
-      interrompi('La richiesta non è valida: l’indirizzo di ritorno non è riconoscibile.');
+    // Prima di mostrare i pulsanti: approvare consuma la richiesta, e anche «Rifiuta» porta
+    // l'utente all'indirizzo scelto dal client. Se non è ammesso non si fa nulla.
+    const ritorno = indirizzoAmmesso(data.redirect_uri);
+    if (!ritorno) {
+      interrompi(
+        'Questa richiesta non è sicura: vuole rimandarti a un indirizzo non consentito (sono ammessi solo https o il tuo computer). Non ho autorizzato nulla: chiudi questa pagina.',
+      );
       return;
     }
+    origineMostrata = ritorno.origin;
 
     ui.cliente.textContent = pulisci(data.client?.name, 80) || 'Un’app esterna';
     const email = pulisci(data.user?.email, 120);
     ui.account.textContent = email;
     ui.rigaAccount.hidden = !email;
-    ui.destinazione.textContent = destinazione;
+    ui.destinazione.textContent = ritorno.host;
     ui.btnConsenti.disabled = false;
     ui.btnRifiuta.disabled = false;
     mostraStato('');
@@ -324,19 +321,26 @@ async function avvia() {
       ui.btnRifiuta.disabled = false;
       return;
     }
-    tornaAlClient(data.redirect_url, consenti ? 'Collegamento autorizzato.' : 'Richiesta rifiutata.');
+    tornaAlClient(data.redirect_url, consenti ? 'Collegamento autorizzato.' : 'Richiesta rifiutata.', origineMostrata);
   }
 
-  function tornaAlClient(indirizzo, messaggio) {
-    const sicuro = indirizzoSicuro(indirizzo);
-    if (!sicuro) {
-      interrompi('L’indirizzo di ritorno non è valido, quindi mi fermo qui. Torna all’app e riprova.');
+  // Si naviga solo verso un indirizzo ammesso e, se l'utente ne ha visto uno, solo verso la
+  // stessa origine (schema, host e porta). Senza un indirizzo mostrato (consenso già dato in
+  // passato) resta solo il controllo di ammissibilità.
+  function tornaAlClient(indirizzo, messaggio, origineAttesa = null) {
+    const destinazione = indirizzoAmmesso(indirizzo);
+    if (!destinazione) {
+      interrompi('L’indirizzo di ritorno non è consentito (sono ammessi solo https o il tuo computer), quindi non ti porto lì. Torna all’app e riprova.');
+      return;
+    }
+    if (origineAttesa !== null && destinazione.origin !== origineAttesa) {
+      interrompi('L’indirizzo di ritorno non coincide con quello mostrato, quindi non ti porto lì. Torna all’app e riprova.');
       return;
     }
     mostraErrore('');
     mostraPannello(null);
     mostraStato(`${messaggio} Ti riporto all’app… Se non succede nulla, puoi chiudere questa pagina.`);
-    window.location.assign(sicuro);
+    window.location.assign(destinazione.href);
   }
 
   // I gestori sono collegati qui, non in HTML: la pagina non ha attributi onclick (CSP).
@@ -354,6 +358,7 @@ async function avvia() {
     } catch {
       mostraStato('');
       mostraErrore('L’accesso con Apple non è disponibile in questo browser.');
+      preparaApple().catch(guasto); // il pulsante era stato disabilitato: riarmalo per un nuovo tentativo
       return;
     }
     Promise.resolve(esito)
